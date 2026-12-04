@@ -14,7 +14,10 @@ final class HTTPServer {
         do {
             let params = NWParameters.tcp
             params.allowLocalEndpointReuse = true
+            // 触发 iOS 本地网络授权弹窗的关键：启用点对点 + 注册 Bonjour 服务
+            params.includePeerToPeer = true
             let l = try NWListener(using: params, on: NWEndpoint.Port(rawValue: Self.port)!)
+            l.service = NWListener.Service(name: "MyPlayer", type: "_http._tcp")
             l.newConnectionHandler = { [weak self] conn in self?.handle(conn) }
             l.start(queue: queue)
             listener = l
