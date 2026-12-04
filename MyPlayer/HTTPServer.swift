@@ -59,7 +59,8 @@ final class HTTPServer {
     }
 
     private static func contentLength(of data: Data, headerEnd: Range<Data.Index>) -> Int? {
-        let head = String(data: data.subdata(in: headerEnd), encoding: .utf8) ?? ""
+        // 请求头 = 分隔符之前的部分（此前误取分隔符本身，导致 Content-Length 永远解析不到）
+        let head = String(data: data.subdata(in: data.startIndex..<headerEnd.lowerBound), encoding: .utf8) ?? ""
         for line in head.components(separatedBy: "\r\n") {
             let lr = line.lowercased()
             if lr.hasPrefix("content-length:") {
@@ -70,7 +71,7 @@ final class HTTPServer {
     }
 
     private func respond(_ conn: NWConnection, raw: Data, headerEnd: Range<Data.Index>) {
-        let head = String(data: raw.subdata(in: headerEnd), encoding: .utf8) ?? ""
+        let head = String(data: raw.subdata(in: raw.startIndex..<headerEnd.lowerBound), encoding: .utf8) ?? ""
         let lines = head.components(separatedBy: "\r\n")
         let parts = (lines.first ?? "GET / HTTP/1.1").components(separatedBy: " ")
         let method = parts.count > 0 ? parts[0] : "GET"
