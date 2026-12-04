@@ -1,0 +1,45 @@
+name: MyPlayer
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  MyPlayer:
+    type: application
+    platform: iOS
+    sources:
+      - MyPlayer
+    info:
+      path: MyPlayer/Info.plist
+      properties:
+        CFBundleDisplayName: MyPlayer
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes:
+          - audio
+        NSLocalNetworkUsageDescription: "用于在同一 Wi-Fi 下提供网页控制后台"
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.myplayer
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+schemes:
+  MyPlayer:
+    build:
+      targets:
+        MyPlayer: all
+    run:
+      config: Debug
+    archive:
+      config: Release
