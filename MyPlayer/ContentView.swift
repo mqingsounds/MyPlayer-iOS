@@ -2,11 +2,26 @@ import SwiftUI
 import MobileVLCKit
 
 // VLC 视频画面（UIView 作为 drawable）
+// 关键：drawable 只在变化时设置——播放中反复重设会让 VLC 重建视频输出视图，
+// 导致"有声音无画面"（音频通道不受影响）
 struct VLCVideoView: UIViewRepresentable {
     let player: VLCMediaPlayer
-    func makeUIView(context: Context) -> UIView { UIView() }
+    func makeUIView(context: Context) -> UIView {
+        player.drawable = context.coordinator.view
+        return context.coordinator.view
+    }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    final class Coordinator {
+        let view: UIView = {
+            let v = UIView()
+            v.backgroundColor = .black
+            return v
+        }()
+    }
     func updateUIView(_ uiView: UIView, context: Context) {
-        player.drawable = uiView
+        if (player.drawable as? UIView) !== uiView {
+            player.drawable = uiView
+        }
     }
 }
 
