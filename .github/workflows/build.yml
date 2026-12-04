@@ -21,6 +21,18 @@ jobs:
       - name: Pod install (MobileVLCKit)
         run: pod install
 
+      - name: Dump VLC audio API (diagnostic)
+        run: |
+          H=$(find Pods -name "VLCMediaPlayer.h" | head -1)
+          echo "=== $H (volume/audio) ==="
+          grep -nE "volume|audio" "$H" || true
+          H2=$(find Pods -name "VLCMediaPlayerAudio.h" | head -1)
+          echo "=== $H2 ==="
+          [ -n "$H2" ] && cat "$H2" || echo "(no VLCMediaPlayerAudio.h)"
+          H3=$(find Pods -name "VLCMedia.h" | head -1)
+          echo "=== $H3 (length) ==="
+          grep -nE "length" "$H3" || true
+
       - name: Archive (unsigned)
         run: |
           xcodebuild \
