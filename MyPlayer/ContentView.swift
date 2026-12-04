@@ -1,0 +1,103 @@
+import SwiftUI
+import MobileVLCKit
+
+// VLC 视频画面（UIView 作为 drawable）
+struct VLCVideoView: UIViewRepresentable {
+    let player: VLCMediaPlayer
+    func makeUIView(context: Context) -> UIView { UIView() }
+    func updateUIView(_ uiView: UIView, context: Context) {
+        player.drawable = uiView
+    }
+}
+
+// 单个可调窗口
+struct WindowLayer: View {
+    @ObservedObject var win: PlayerWindow
+    var body: some View {
+        GeometryReader { geo in
+            VLCVideoView(player: win.player)
+                .frame(width: geo.size.width * win.rect.width,
+                       height: geo.size.height * win.rect.height)
+                .background(Color.black)
+                .clipped()
+                .position(x: geo.size.width * (win.rect.minX + win.rect.width / 2),
+                          y: geo.size.height * (win.rect.minY + win.rect.height / 2))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+// 图片叠加层
+struct ImageLayer: View {
+    @ObservedObject var state: ImageOverlayState
+    var body: some View {
+        GeometryReader { geo in
+            Group {
+                if state.visible, let img = state.image {
+                    Image(uiImage: img)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: geo.size.width * state.rect.width,
+                               height: geo.size.height * state.rect.height)
+                        .clipped()
+                }
+            }
+            .position(x: geo.size.width * (state.rect.minX + state.rect.width / 2),
+                      y: geo.size.height * (state.rect.minY + state.rect.height / 2))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct ContentView: View {
+    @ObservedObject private var ctrl = PlayerController.shared
+    @ObservedObject private var main = PlayerController.shared.main
+    @ObservedObject private var second = PlayerController.shared.second
+    @ObservedObject private var image = PlayerController.shared.image
+    @State private var bannerHidden = false
+    @State private var serverStarted = false
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.ignoresSafeArea()
+
+            WindowLayer(win: main)
+            WindowLayer(win: second)
+            ImageLayer(state: image)
+
+            if !bannerHidden {
+                controlBanner
+                    .padding(.top, 6)
+            }
+        }
+        .statusBarHidden(false)
+        .onAppear {
+            if !serverStarted {
+                serverStarted = true
+                HTTPServer.shared.start()
+            }
+        }
+    }
+
+    private var controlBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "wifi")
+            Text(controlURL)
+                .font(.system(size: 14, weight: .medium, design: .monospaced))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+        }
+        .foregroundColor(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Capsule().fill(Color.black.opacity(0.65)))
+        .onTapGesture { bannerHidden = true }
+    }
+
+    private var controlURL: String {
+        if let ip = PlayerController.wifiIP() {
+            return "控制后台 http://\(ip):\(HTTPServer.port)"
+        }
+        return "控制后台启动中…（需连接 Wi-Fi）"
+    }
+}
