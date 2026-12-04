@@ -27,6 +27,8 @@ targets:
         UIBackgroundModes:
           - audio
         NSLocalNetworkUsageDescription: "用于在同一 Wi-Fi 下提供网页控制后台"
+        NSBonjourServices:
+          - _http._tcp
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
     settings:
