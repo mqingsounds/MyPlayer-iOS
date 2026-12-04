@@ -49,31 +49,101 @@ struct ImageLayer: View {
     }
 }
 
-struct ContentView: View {
-    @ObservedObject private var ctrl = PlayerController.shared
+// MARK: - 视频舞台（扩展屏 或 无扩展屏时的手机屏）
+struct VideoStageView: View {
     @ObservedObject private var main = PlayerController.shared.main
     @ObservedObject private var second = PlayerController.shared.second
     @ObservedObject private var image = PlayerController.shared.image
-    @State private var bannerHidden = false
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+            WindowLayer(win: main)
+            WindowLayer(win: second)
+            ImageLayer(state: image)
+        }
+    }
+}
+
+// MARK: - 控制台（有扩展屏时手机屏显示）
+struct ConsoleView: View {
+    @ObservedObject private var main = PlayerController.shared.main
+    @ObservedObject private var second = PlayerController.shared.second
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "tv")
+                .font(.system(size: 46))
+                .foregroundColor(.blue)
+            Text("视频已输出到扩展屏")
+                .font(.title3.weight(.semibold))
+                .foregroundColor(.white)
+            Text(controlURL)
+                .font(.system(.body, design: .monospaced))
+                .foregroundColor(.green)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.6)))
+            Text("本机作为控制台\n同一 Wi-Fi 的浏览器打开上面地址即可控制\n（扩展屏的窗口大小/位置也在网页里调）")
+                .font(.caption)
+                .foregroundColor(.gray)
+                .multilineTextAlignment(.center)
+            statusRows
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.ignoresSafeArea())
+    }
+
+    private var statusRows: some View {
+        VStack(spacing: 6) {
+            statusRow(icon: "1.circle", win: main, title: "主窗口")
+            statusRow(icon: "2.circle", win: second, title: "第二路")
+        }
+    }
+
+    private func statusRow(icon: String, win: PlayerWindow, title: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).foregroundColor(.blue)
+            Text(title).foregroundColor(.white).font(.footnote)
+            Text(win.isPlaying ? "▶ \((win.currentPath as NSString).lastPathComponent)" : "停止")
+                .foregroundColor(win.isPlaying ? .green : .gray)
+                .font(.footnote)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(Color(white: 0.1)))
+    }
+
+    private var controlURL: String {
+        if let ip = PlayerController.wifiIP() {
+            return "http://\(ip):\(HTTPServer.port)"
+        }
+        return "（未连接 Wi-Fi）"
+    }
+}
+
+// MARK: - 根视图
+struct ContentView: View {
+    @ObservedObject private var ext = ExternalDisplayManager.shared
     @State private var serverStarted = false
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.black.ignoresSafeArea()
-
-            WindowLayer(win: main)
-            WindowLayer(win: second)
-            ImageLayer(state: image)
-
-            if !bannerHidden {
+            if ext.externalConnected {
+                ConsoleView()
+            } else {
+                VideoStageView()
                 controlBanner
                     .padding(.top, 6)
             }
         }
-        .statusBarHidden(false)
         .onAppear {
             if !serverStarted {
                 serverStarted = true
+                _ = ExternalDisplayManager.shared
                 HTTPServer.shared.start()
             }
         }
@@ -91,7 +161,7 @@ struct ContentView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Capsule().fill(Color.black.opacity(0.65)))
-        .onTapGesture { bannerHidden = true }
+        .onTapGesture {}
     }
 
     private var controlURL: String {
