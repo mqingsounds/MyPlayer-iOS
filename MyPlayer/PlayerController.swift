@@ -11,15 +11,22 @@ final class PlayerWindow: ObservableObject {
     @Published var currentPath: String = ""
     @Published var isPlaying: Bool = false
     @Published var volume: Int = 100 {
-        didSet { player.volume = Int32(volume) }
+        didSet { applyVolume() }
     }
 
     init(id: String, rect: CGRect, startMuted: Bool = false) {
         self.id = id
         self.rect = rect
         if startMuted { volume = 0 }
-        player.volume = Int32(volume)
+        applyVolume()
         player.drawable = nil
+    }
+
+    private func applyVolume() {
+        // MobileVLCKit 3.7+: 音量在 VLCMediaPlayerAudio（player.audio）上
+        if let audio = player.audio {
+            audio.volume = Int32(volume)
+        }
     }
 
     func play(_ source: String) {
@@ -48,7 +55,8 @@ final class PlayerWindow: ObservableObject {
     }
 
     var position: Double { max(0, min(1, Double(player.position))) }
-    var durationSec: Double { Double(player.duration?.value ?? 0) / 1000.0 }
+    // 总时长取自 VLCMedia.length（毫秒），播放器本体无 duration 属性
+    var durationSec: Double { Double(player.media?.length?.value ?? 0) / 1000.0 }
 }
 
 // MARK: - 图片叠加层状态
@@ -76,7 +84,7 @@ final class PlayerController: ObservableObject {
 
     init() {
         // 后台音频：息屏/切后台继续出声
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .movie)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
@@ -113,11 +121,11 @@ final class PlayerController: ObservableObject {
 
     static func listVideos() -> [String] {
         let items = (try? fm.contentsOfDirectory(atPath: videosDir.path)) ?? []
-        return items.filter { videoExts.contains(($1 as NSString).pathExtension.lowercased()) }.sorted()
+        return items.filter { videoExts.contains(($0 as NSString).pathExtension.lowercased()) }.sorted()
     }
     static func listImages() -> [String] {
         let items = (try? fm.contentsOfDirectory(atPath: imagesDir.path)) ?? []
-        return items.filter { imageExts.contains(($1 as NSString).pathExtension.lowercased()) }.sorted()
+        return items.filter { imageExts.contains(($0 as NSString).pathExtension.lowercased()) }.sorted()
     }
 
     // MARK: 取本机 Wi-Fi IP（显示控制台地址用）
