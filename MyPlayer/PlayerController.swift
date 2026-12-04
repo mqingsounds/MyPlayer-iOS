@@ -56,7 +56,7 @@ final class PlayerWindow: ObservableObject {
 
     var position: Double { max(0, min(1, Double(player.position))) }
     // 总时长取自 VLCMedia.length（毫秒），播放器本体无 duration 属性
-    var durationSec: Double { Double(player.media?.length?.value ?? 0) / 1000.0 }
+    var durationSec: Double { Double(player.media?.length.value ?? 0) / 1000.0 }
 }
 
 // MARK: - 图片叠加层状态
